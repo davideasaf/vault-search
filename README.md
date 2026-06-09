@@ -8,6 +8,23 @@
 
 ---
 
+## 🌟 Why use vault-search?
+
+Markdown vaults are great for humans. Agents need something more operational: repeatable commands, machine-readable output, and a reliable way to know whether the local environment is ready.
+
+`vault-search` turns an Obsidian-style vault into a small local knowledge system:
+
+| Benefit | What you get |
+|---|---|
+| 🔎 **Keyword search** | Fast exact-ish lookup over Markdown/text using local SQLite FTS. Great for names, IDs, titles, tags, and known phrases. |
+| 🧠 **Semantic-ish search** | Local hash-vector search that works without an API key. Great for “I don’t remember the exact words” queries. |
+| 🧬 **Hybrid search** | Keyword + local semantic scoring together, usually the best default for agent workflows. |
+| 🩺 **Doctor/test checks** | One command tells you whether Python, the vault path, index directory, Obsidian CLI, and configured env vars are ready. |
+| 🤖 **Agent-friendly JSON** | Every important workflow supports `--json`, so tools like Hermes, Claude Code, Codex, shell scripts, or cron jobs can consume it safely. |
+| 🛡️ **Safe local defaults** | Indexes stay local, secrets are never printed, and private/runtime directories are excluded by default. |
+
+---
+
 ## ✨ What it does
 
 - 📚 **Indexes Markdown/text vaults** into a local SQLite FTS database
@@ -16,6 +33,46 @@
 - 🧰 **Works as a human CLI or agent tool** with stable `--json` output
 - 🗂️ **Understands Obsidian-style vaults** while staying filesystem-first
 - 🛡️ **Avoids private app/runtime folders by default** like `.obsidian/`, `.git/`, `.vault-search/`, `.venv/`, `node_modules/`, and `*.nosync/`
+
+---
+
+## ✅ Prerequisites
+
+### Required
+
+- 🐍 **Python 3.11+**
+- 📦 **uv** for the easiest install/run workflow
+- 🗂️ **A local Markdown or Obsidian-style vault folder**
+
+### Full recommended stack
+
+For the full Obsidian + provider-backed workflow this project is designed around, you will want:
+
+- 🪨 **Obsidian desktop app** for the human-facing vault experience
+- 🧰 **Obsidian CLI on PATH** as `obsidian` for Obsidian-aware automation checks
+- 🧭 **Voyage AI API key** for high-quality embedding workflows: `VOYAGE_API_KEY`
+- 🤖 **OpenAI API key** for OpenAI embeddings or LLM-assisted workflows: `OPENAI_API_KEY`
+
+`vault-search` is filesystem-first, so the current release can still index and search locally without the Obsidian CLI or API keys. The `doctor` command reports what is available and what is missing.
+
+### Provider keys
+
+Configure provider keys as environment variables and let `doctor` verify them without printing values:
+
+| Env var | Use |
+|---|---|
+| `VOYAGE_API_KEY` | Voyage AI embeddings / semantic search provider workflows |
+| `OPENAI_API_KEY` | OpenAI embeddings or LLM-assisted workflows |
+
+Example:
+
+```bash
+export VOYAGE_API_KEY="..."
+export OPENAI_API_KEY="..."
+vault-search doctor --json
+```
+
+`doctor` only reports whether those variables are present. It never prints secret values.
 
 ---
 
@@ -49,7 +106,20 @@ This writes a generic `vault-search.json`:
 {
   "vault_root": ".",
   "index_dir": ".vault-search",
-  "exclude_globs": [".git/**", ".obsidian/**", ".vault-search/**"],
+  "exclude_globs": [
+    ".git/**",
+    "**/.git/**",
+    ".obsidian/**",
+    "**/.obsidian/**",
+    ".vault-search/**",
+    "**/.vault-search/**",
+    ".venv/**",
+    "**/.venv/**",
+    "node_modules/**",
+    "**/node_modules/**",
+    "*.nosync/**",
+    "**/*.nosync/**"
+  ],
   "env": {
     "required": [],
     "optional": ["VOYAGE_API_KEY", "OPENAI_API_KEY"]
@@ -176,6 +246,7 @@ This repository is intentionally generic:
 - ✅ No telemetry
 - ✅ No dependency on a hosted service
 - ✅ All indexes are written locally under `.vault-search/` by default
+- ✅ Secrets are checked by name/presence only, never printed
 
 Before publishing releases, the project is checked with tests, linting, and simple secret/path scans.
 
@@ -188,7 +259,7 @@ Likely next steps:
 - richer Obsidian wikilink/backlink indexing
 - optional PDF text extraction
 - optional OCR providers
-- pluggable embedding providers
+- pluggable embedding providers, including Voyage and OpenAI
 - review queues for AI-generated asset enrichment
 - richer eval fixtures using synthetic demo vaults
 
